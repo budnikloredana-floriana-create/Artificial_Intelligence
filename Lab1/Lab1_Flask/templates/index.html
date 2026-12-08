@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Лабораторна робота №1 — Розпізнавання образів</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--primary:#4338ca;--primary-hover:#3730a3;--bg-body:#f1f5f9;--card-bg:#fff;--border-color:#e2e8f0;--text-main:#0f172a;--text-muted:#64748b}
+*{box-sizing:border-box}
+body{font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg-body);color:var(--text-main);margin:0;padding:40px 20px;display:flex;justify-content:center}
+.container{max-width:1100px;width:100%}
+header{text-align:center;margin-bottom:32px}
+header h1{font-size:32px;font-weight:700;margin:0 0 10px;letter-spacing:-.02em;color:#1e1b4b}
+header p{color:var(--text-muted);margin:0;font-size:16px;font-weight:500}
+.section-card{background:var(--card-bg);border:1px solid var(--border-color);border-radius:20px;padding:28px;margin-bottom:32px;box-shadow:0 10px 15px -3px rgba(0,0,0,.03)}
+.section-header{font-size:20px;font-weight:700;color:var(--primary);margin-bottom:24px;padding-bottom:14px;border-bottom:2px solid #f1f5f9}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px}
+.sub-card{background:#f8fafc;border:1px solid var(--border-color);border-radius:14px;padding:22px}
+.sub-card h3{font-size:16px;font-weight:600;margin:0 0 18px}
+.form-group{margin-bottom:16px}
+label{display:block;font-size:13px;font-weight:600;color:var(--text-muted);margin-bottom:6px}
+input[type=text],input[type=number],select{width:100%;padding:12px 14px;border:1px solid var(--border-color);border-radius:10px;font-size:14px;background:#fff;outline:none;color:var(--text-main);font-family:inherit}
+input:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 4px rgba(67,56,202,.12)}
+input[type=file]{width:100%;font-size:13px;color:var(--text-muted);background:#fff;padding:10px;border-radius:10px;border:1px dashed #cbd5e1;cursor:pointer}
+input[type=file]::file-selector-button{background:#e0e7ff;color:var(--primary);border:none;padding:6px 12px;border-radius:6px;font-weight:600;cursor:pointer;margin-right:10px}
+button{width:100%;background:var(--primary);color:#fff;border:none;padding:12px 18px;border-radius:10px;font-weight:600;font-size:14px;cursor:pointer;margin-top:8px}
+button:hover{background:var(--primary-hover)}
+.result-box{margin-top:20px;background:#fff;border:1px solid var(--border-color);border-radius:12px;padding:16px}
+.badge{display:inline-block;padding:4px 12px;background:#e0e7ff;color:var(--primary);font-weight:700;border-radius:20px;font-size:14px}
+.badge-success{background:#d1fae5;color:#065f46}
+textarea{width:100%;height:60px;font-family:'Courier New',monospace;font-size:12px;border:1px solid var(--border-color);border-radius:8px;padding:8px;resize:vertical;background:#f8fafc;color:#334155}
+pre{background:#0f172a;color:#38bdf8;padding:12px;border-radius:8px;font-size:12px;overflow-x:auto;margin:8px 0 0;max-height:260px}
+.gridimg{position:relative;display:inline-block;margin:8px 0}
+.gridimg img{max-width:160px;display:block;border:1px solid var(--border-color)}
+.gridimg .gl{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(to right,rgba(239,68,68,.65) 1px,transparent 1px),linear-gradient(to bottom,rgba(239,68,68,.65) 1px,transparent 1px)}
+.mx{border-collapse:collapse;margin:8px 0}
+.mx td{border:1px solid var(--border-color);padding:2px 6px;font:11px 'Courier New',monospace;text-align:right}
+.et-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+  <h1>Лабораторна робота №1</h1>
+  <p>Адаптивна система розпізнавання образів та кластерний аналіз</p>
+</header>
+
+<div class="section-card">
+  <div class="section-header">Параметри вектора ознак</div>
+  <div class="grid">
+    <div><label>Рядків сітки</label><input type="number" id="rows" value="5" min="1" max="64"></div>
+    <div><label>Стовпців сітки</label><input type="number" id="cols" value="5" min="1" max="64"></div>
+    <div><label>Колір образу на зображенні</label>
+      <select id="ink"><option value="black">Чорний (на білому тлі)</option><option value="white">Білий (на чорному тлі)</option></select></div>
+  </div>
+</div>
+
+<!-- ЗАВДАННЯ 1 -->
+<div class="section-card">
+  <div class="section-header">Завдання 1: Вектор ознак зображення</div>
+  <div class="sub-card">
+    <h3>Завантаження зображення та побудова вектора</h3>
+    <form id="extractForm">
+      <div class="form-group"><label>Зображення (.bmp)</label><input type="file" name="file" accept=".bmp,.png,.jpg" required></div>
+      <button type="submit">Побудувати вектор ознак</button>
+    </form>
+    <div id="extractResult"></div>
+  </div>
+</div>
+
+<!-- ЗАВДАННЯ 2 -->
+<div class="section-card">
+  <div class="section-header">Завдання 2: Метод порівняння з еталоном</div>
+  <div class="grid">
+    <div class="sub-card">
+      <h3>Додати еталон</h3>
+      <form id="etalonForm">
+        <div class="form-group"><label>Назва класу</label><input type="text" name="class_name" required></div>
+        <div class="form-group"><label>Зображення еталона</label><input type="file" name="file" accept=".bmp,.png,.jpg" required></div>
+        <button type="submit">Зберегти еталон</button>
+      </form>
+    </div>
+    <div class="sub-card">
+      <h3>Класифікація невідомого образу</h3>
+      <form id="unknownForm">
+        <div class="form-group"><label>Зображення для розпізнавання</label><input type="file" name="file" accept=".bmp,.png,.jpg" required></div>
+        <div class="form-group"><label>Варіант норми</label>
+          <select name="norm_type"><option value="euclidean">Евклідова норма</option><option value="chebyshev">Норма Чебишева</option><option value="manhattan">Манхеттенська норма</option></select></div>
+        <button type="submit">Розпізнати образ</button>
+      </form>
+      <div id="unknownResult"></div>
+    </div>
+  </div>
+  <h3 style="margin:24px 0 0">Еталони</h3>
+  <div id="etalonList" class="et-list"></div>
+</div>
+
+<!-- ЗАВДАННЯ 3 -->
+<div class="section-card">
+  <div class="section-header">Завдання 3: Навчання з вчителем та кластеризація</div>
+  <div class="grid">
+    <div class="sub-card">
+      <h3>Додати зразок у навчальну послідовність</h3>
+      <form id="trainForm">
+        <div class="form-group"><label>Назва класу</label><input type="text" name="class_name" required></div>
+        <div class="form-group"><label>Зображення зразка</label><input type="file" name="file" accept=".bmp,.png,.jpg" required></div>
+        <button type="submit">Додати зразок</button>
+      </form>
+      <div id="trainResult"></div>
+    </div>
+    <div class="sub-card">
+      <h3>Класифікація за кластерами</h3>
+      <form id="classifyTrainForm">
+        <div class="form-group"><label>Зображення для перевірки</label><input type="file" name="file" accept=".bmp,.png,.jpg" required></div>
+        <div class="form-group"><label>Метод кластерного аналізу</label>
+          <select name="method"><option value="center">Геометричний центр (мат. сподівання)</option><option value="orthogonal">Ортогональні області [min, max]</option></select></div>
+        <button type="submit">Класифікувати</button>
+      </form>
+      <div id="classifyTrainResult"></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+function fd(form) {
+  const d = new FormData(form);
+  ['rows', 'cols', 'ink'].forEach(k => d.append(k, $(k).value));
+  return d;
+}
+function settingsQuery() {
+  return new URLSearchParams({rows: $('rows').value, cols: $('cols').value, ink: $('ink').value});
+}
+async function send(url, form, target, render, after) {
+  const res = await fetch(url, {method: 'POST', body: fd(form)});
+  const d = await res.json();
+  if (d.status !== 'success') { alert(d.message); return; }
+  if (target) $(target).innerHTML = render(d);
+  if (after) after();
+}
+
+// зображення з накладеною сіткою
+const gridImg = (src, rows, cols) =>
+  `<div class="gridimg"><img src="${src}"><div class="gl" style="background-size:calc(100%/${cols}) calc(100%/${rows})"></div></div>`;
+
+// вектор у вигляді таблиці rows x cols
+function matrix(v, rows, cols) {
+  let h = '<table class="mx">';
+  for (let r = 0; r < rows; r++) {
+    h += '<tr>';
+    for (let c = 0; c < cols; c++) h += `<td>${v[r * cols + c]}</td>`;
+    h += '</tr>';
+  }
+  return h + '</table>';
+}
+
+
+const vecBlock = d => `
+  ${gridImg(d.image_path, d.rows, d.cols)}
+  <label>Абсолютний вектор (${d.raw.length} координат):</label>
+  <textarea readonly>${JSON.stringify(d.raw)}</textarea>
+  ${matrix(d.raw, d.rows, d.cols)}
+  <label>Нормований вектор (сума = 1):</label>
+  <textarea readonly>${JSON.stringify(d.norm)}</textarea>`;
+
+async function refreshEtalons() {
+  const list = await (await fetch('/etalons?' + settingsQuery())).json();
+  $('etalonList').innerHTML = list.map(e =>
+    `<div class="result-box"><span class="badge">${e.class}</span>${vecBlock(e)}</div>`).join('');
+}
+
+// Завдання 1
+$('extractForm').onsubmit = e => { e.preventDefault();
+  send('/extract', e.target, 'extractResult', d => `
+    <div class="result-box">${vecBlock(d)}
+      <p style="margin:8px 0 0;color:var(--text-muted);font-size:13px">Нормований вектор збережено: ${d.saved}</p></div>`); };
+
+// Завдання 2
+$('etalonForm').onsubmit = e => { e.preventDefault();
+  send('/upload_etalon', e.target, null, null, refreshEtalons); };
+
+$('unknownForm').onsubmit = e => { e.preventDefault();
+  send('/classify_unknown', e.target, 'unknownResult', d => `
+    <div class="result-box">${vecBlock(d)}
+      <p style="margin:8px 0"><b>Результат:</b> <span class="badge badge-success">${d.classified_class}</span></p>
+      <label>Відстані до еталонів:</label><pre>${JSON.stringify(d.distances, null, 2)}</pre></div>`); };
+
+// Завдання 3
+$('trainForm').onsubmit = e => { e.preventDefault();
+  send('/add_training_sample', e.target, 'trainResult', d => `
+    <div class="result-box">
+      <p style="margin:0 0 8px">Клас <b>${d.class_name}</b>, зразків у класі: <b>${d.sample_count}</b></p>
+      ${vecBlock(d)}
+      <label>Статистика всіх кластерів:</label><pre>${JSON.stringify(d.clusters, null, 2)}</pre></div>`); };
+
+$('classifyTrainForm').onsubmit = e => { e.preventDefault();
+  send('/classify_trained', e.target, 'classifyTrainResult', d => `
+    <div class="result-box">${vecBlock(d)}
+      <p style="margin:8px 0"><b>Результат:</b> <span class="badge badge-success">${d.classified_class}</span></p>
+      <label>Деталі розрахунку:</label><pre>${JSON.stringify(d.details, null, 2)}</pre></div>`); };
+
+['rows', 'cols', 'ink'].forEach(k => $(k).addEventListener('change', refreshEtalons));
+refreshEtalons();
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TODO App (jQuery)</title>
+    <link rel="stylesheet" type="text/css" href="./styles.css" />
+  </head>
+  <body>
+    <div class="container center">
+      <h1 class="center title">Item list</h1>
+
+      <!-- Лічильники -->
+      <div class="flow-right controls">
+        <span>Item count: <span id="item-count">0</span></span>
+        <span>Tracked items: <label id="tracked">0</label></span>
+        <span>Unchecked count: <span id="unchecked-count">0</span></span>
+      </div>
+
+      <!-- Додавання нового пункту -->
+      <div class="input-group">
+        <input id="item-input" type="text" placeholder="Add new item" autocomplete="off" />
+        <button id="add-btn" class="button">Add Item</button>
+        <button id="load-btn" class="button">Load from API</button>
+      </div>
+
+      <!-- Повідомлення (помилки / статус AJAX) -->
+      <p id="message" class="message"></p>
+
+      <ul id="todo-list" class="todo-list"></ul>
+    </div>
+
+    <!-- jQuery через CDN (за методичкою) – перед закриваючим </body> -->
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="./script.js"></script>
+  </body>
+</html>

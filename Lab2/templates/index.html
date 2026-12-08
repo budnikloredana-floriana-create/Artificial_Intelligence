@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лабораторна робота №2 — Нейронні мережі</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 20px; background-color: #f9f9f9; color: #333; }
+  h1 { font-size: 22px; color: #2c3e50; border-bottom: 2px solid #2c3e50; padding-bottom: 5px; }
+  h2 { font-size: 18px; color: #34495e; margin-top: 15px; }
+  
+  .nav-tabs { display: flex; gap: 5px; border-bottom: 1px solid #ccc; margin-bottom: 15px; }
+  .tab-btn { padding: 10px 20px; border: 1px solid #ccc; border-bottom: none; background: #e9e9e9; color: #333; cursor: pointer; font-weight: bold; }
+  .tab-btn.active { background: #fff; border-top: 3px solid #3498db; }
+  .tab-content { display: none; background: #fff; padding: 20px; border: 1px solid #ccc; border-top: none; }
+  .tab-content.active { display: block; }
+  
+  .box { border: 1px solid #ddd; padding: 15px; margin-bottom: 15px; background: #fff; border-radius: 4px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  
+  button { padding: 7px 14px; background: #3498db; color: #fff; border: none; border-radius: 3px; cursor: pointer; }
+  button:hover { background: #2980b9; }
+  button.green { background: #2ecc71; } button.green:hover { background: #27ae60; }
+  button.red { background: #e74c3c; } button.red:hover { background: #c0392b; }
+  button.grey { background: #7f8c8d; }
+  
+  input[type=number], input[type=text], select { padding: 6px; border: 1px solid #ccc; border-radius: 3px; }
+  
+  .msg-box { padding: 10px; border-radius: 4px; margin-top: 10px; background: #ebf5fb; border: 1px solid #aed6f1; }
+  .msg-box.err { background: #fadbd8; border-color: #f5b7b1; color: #78281f; }
+  .msg-box.ok { background: #d4efdf; border-color: #a9dfbf; color: #145a32; }
+  
+  table.matrix-grid { border-collapse: collapse; margin-top: 5px; }
+  table.matrix-grid td { width: 26px; height: 20px; text-align: center; font-size: 9px; border: 1px solid #ccc; }
+  
+  .gallery { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+  .thumb { border: 2px solid #ccc; padding: 5px; text-align: center; width: 100px; cursor: pointer; background: #fafafa; }
+  .thumb.active { border-color: #3498db; background: #ebf5fb; }
+  
+  .ref-slot { border: 1px dashed #bbb; padding: 10px; min-width: 200px; text-align: center; }
+  .ref-slot img { width: 80px; height: 80px; object-fit: contain; display: block; margin: 5px auto; }
+</style>
+</head>
+<body>
+
+<h1>Лабораторна робота №2. Перцептрон, мережі Хопфілда і Хемінга</h1>
+
+<div class="nav-tabs">
+  <button class="tab-btn active" onclick="openTab(event, 'tab1')">1. Перцептрон Розенблата</button>
+  <button class="tab-btn" onclick="openTab(event, 'tab2')">2. Мережі Хопфілда та Хемінга</button>
+</div>
+
+<!-- ВКЛАДКА 1 -->
+<div id="tab1" class="tab-content active">
+  <div class="box">
+    <h2>1-2. Формування навчальної вибірки (два класи)</h2>
+    <div class="row">
+      <input type="file" id="p_file" accept="image/*" multiple>
+      <select id="p_label">
+        <option value="A">Клас A (бажане d = +1)</option>
+        <option value="B">Клас B (бажане d = -1)</option>
+      </select>
+      <button onclick="addPercSample()">Додати зразки</button>
+      <button class="grey" onclick="clearPerc()">Очистити вибірку</button>
+    </div>
+    <div class="gallery" id="p_gallery"></div>
+    <div class="row">
+      <div><small><b>Абсолютний вектор (кількість чорного)</b></small><div id="p_abs_grid"></div></div>
+      <div><small><b>Нормований вектор [0..1]</b></small><div id="p_norm_grid"></div></div>
+    </div>
+  </div>
+
+  <div class="box">
+    <h2>3. Початкові параметри перцептрона</h2>
+    <div class="row">
+      <label>Крок навчання r (&lt; 1): <input type="number" id="p_r" value="0.1" step="0.01" min="0.01" max="0.99"></label>
+      <label><input type="checkbox" id="p_updb" checked> Коригувати поріг b</label>
+      <button onclick="initPerc()">Задати випадкові w та b</button>
+    </div>
+    <div><small><b>Матриця ваг w<sub>i</sub> (<span id="p_b_val">b = —</span>)</b></small><div id="p_w_grid"></div></div>
+  </div>
+
+  <div class="box">
+    <h2>4-6. Класифікація та процес навчання з учителем</h2>
+    <div class="row">
+      <span id="p_sel_info" style="color: #666;">Зразок не обрано.</span>
+      <button onclick="classifyPerc()">Класифікувати</button>
+      <button id="btn_yes" class="green" onclick="teachPerc(true)" disabled>Підтвердити (Правильно)</button>
+      <button id="btn_no" class="red" onclick="teachPerc(false)" disabled>Спростувати (Помилка)</button>
+    </div>
+    <div id="p_res_msg" class="msg-box" style="display:none;"></div>
+    <div class="row" id="p_after_grids" style="margin-top:10px;"></div>
+  </div>
+
+  <div class="box">
+    <h2>7. Автоматичне навчання та оцінка збіжності</h2>
+    <div class="row">
+      <label>Макс. епох: <input type="number" id="p_ep" value="100" min="1" max="500"></label>
+      <button onclick="trainPerc()">Навчати за вибіркою</button>
+    </div>
+    <div id="p_train_msg" class="msg-box" style="display:none;"></div>
+    <canvas id="p_chart" width="500" height="180" style="display:none; margin-top:10px; border:1px solid #ccc;"></canvas>
+  </div>
+</div>
+
+<!-- ВКЛАДКА 2 -->
+<div id="tab2" class="tab-content">
+  <div class="box">
+    <h2>1. Еталонні зображення трьох класів</h2>
+    <div class="row" id="ref_slots"></div>
+    <div class="row">
+      <label>Поріг бінаризації (частка чорного): <input type="number" id="n_thr" value="0.3" step="0.05" min="0.1" max="0.9"></label>
+      <button onclick="buildNets()">Побудувати мережі (Хопфілд & Хемінг)</button>
+    </div>
+    <div id="n_build_msg" class="msg-box" style="display:none;"></div>
+  </div>
+
+  <div class="box" id="net_details_box" style="display:none;">
+    <h2>2-4. Ознакові вектори еталонів та вагові коефіцієнти</h2>
+    <div id="n_vectors_div"></div>
+    <h3>Матриця ваг мережі Хопфілда W (100x100, головна діагональ 0)</h3>
+    <div style="max-height: 250px; overflow: auto; border: 1px solid #ccc;"><div id="n_W_grid"></div></div>
+    <h3>Ваги 1-го шару мережі Хемінга w<sub>ik</sub> = x<sub>i</sub><sup>k</sup> / 2</h3>
+    <div class="row" id="n_W1_grids"></div>
+  </div>
+
+  <div class="box">
+    <h2>5-7. Розпізнавання невідомого образу</h2>
+    <div class="row">
+      <input type="file" id="n_unk_file" accept="image/*">
+      <button onclick="recognizeNet()">Розпізнати образ</button>
+    </div>
+    <div id="n_out_div"></div>
+  </div>
+</div>
+
+<script>
+const G = {{ grid }}, N = {{ n }};
+let percSamples = [];
+let selectedPercIdx = -1;
+
+function openTab(evt, tabId) {
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  evt.currentTarget.classList.add('active');
+}
+
+async function postData(url, body) {
+  const opt = { method: 'POST' };
+  if (body instanceof FormData) opt.body = body;
+  else { opt.headers = { 'Content-Type': 'application/json' }; opt.body = JSON.stringify(body || {}); }
+  const res = await fetch(url, opt);
+  const json = await res.json();
+  if (!res.ok) { alert(json.error || 'Помилка'); throw new Error(json.error); }
+  return json;
+}
+
+function renderGrid(vec, type) {
+  let html = '<table class="matrix-grid">';
+  for (let i = 0; i < G; i++) {
+    html += '<tr>';
+    for (let j = 0; j < G; j++) {
+      let val = vec[i * G + j];
+      let bg = '#fff';
+      if (type === 'abs') bg = `rgba(52, 152, 219, ${Math.min(val/100, 1)})`;
+      if (type === 'norm') bg = `rgba(52, 152, 219, ${val})`;
+      if (type === 'sgn') bg = val > 0 ? '#3498db' : '#fff';
+      if (type === 'w') bg = val >= 0 ? `rgba(46, 204, 113, ${Math.min(val, 1)})` : `rgba(231, 76, 60, ${Math.min(-val, 1)})`;
+      
+      let text;
+      if (type === 'sgn') text = val > 0 ? '+1' : '-1';
+      else if (type === 'abs') text = Math.round(val);
+      else text = (Math.abs(val) < 0.005 ? 0 : +val).toFixed(2);
+      html += `<td style="background:${bg};">${text}</td>`;
+    }
+    html += '</tr>';
+  }
+  return html + '</table>';
+}
+
+// ПЕРЦЕПТРОН
+function updateGallery() {
+  const gal = document.getElementById('p_gallery');
+  gal.innerHTML = percSamples.map((s, i) => `
+    <div class="thumb ${i === selectedPercIdx ? 'active' : ''}" onclick="selectSample(${i})">
+      <img src="${s.url}" width="80" height="80"><br>
+      <small>#${i+1} (${s.label})</small>
+    </div>
+  `).join('');
+}
+
+function selectSample(i) {
+  selectedPercIdx = i;
+  document.getElementById('p_abs_grid').innerHTML = renderGrid(percSamples[i].abs, 'abs');
+  document.getElementById('p_norm_grid').innerHTML = renderGrid(percSamples[i].norm, 'norm');
+  document.getElementById('p_sel_info').textContent = `Обрано зразок #${i+1} (Клас ${percSamples[i].label})`;
+  document.getElementById('btn_yes').disabled = true;
+  document.getElementById('btn_no').disabled = true;
+  document.getElementById('p_res_msg').style.display = 'none';
+  updateGallery();
+}
+
+async function addPercSample() {
+  const files = document.getElementById('p_file').files;
+  if (!files.length) return alert('Виберіть файл!');
+  for (let f of files) {
+    let fd = new FormData();
+    fd.append('file', f);
+    fd.append('label', document.getElementById('p_label').value);
+    let res = await postData('/api/perc/add', fd);
+    percSamples.push({ url: URL.createObjectURL(f), label: document.getElementById('p_label').value, abs: res.abs, norm: res.norm });
+  }
+  document.getElementById('p_file').value = '';
+  selectSample(percSamples.length - 1);
+}
+
+async function clearPerc() {
+  await postData('/api/perc/clear');
+  percSamples = [];
+  selectedPercIdx = -1;
+  document.getElementById('p_gallery').innerHTML = '';
+  document.getElementById('p_abs_grid').innerHTML = '';
+  document.getElementById('p_norm_grid').innerHTML = '';
+}
+
+async function initPerc() {
+  let res = await postData('/api/perc/init', { r: +document.getElementById('p_r').value, upd_b: document.getElementById('p_updb').checked });
+  document.getElementById('p_w_grid').innerHTML = renderGrid(res.w, 'w');
+  document.getElementById('p_b_val').textContent = `b = ${res.b.toFixed(3)}`;
+}
+
+async function classifyPerc() {
+  if (selectedPercIdx < 0) return alert('Оберіть зразок із галереї!');
+  let res = await postData('/api/perc/classify', { index: selectedPercIdx });
+  let msg = document.getElementById('p_res_msg');
+  msg.style.display = 'block';
+  msg.className = 'msg-box';
+  msg.innerHTML = `Сума Σw<sub>i</sub>x<sub>i</sub> = ${res.s_raw.toFixed(3)}, Поріг b = ${res.b.toFixed(3)} → Net = ${res.net_sum.toFixed(3)} → y = <b>${res.y > 0 ? '+1' : '-1'}</b> (Клас <b>${res.cls}</b>)`;
+  document.getElementById('btn_yes').disabled = false;
+  document.getElementById('btn_no').disabled = false;
+}
+
+async function teachPerc(correct) {
+  let res = await postData('/api/perc/teach', { index: selectedPercIdx, correct: correct });
+  document.getElementById('p_w_grid').innerHTML = renderGrid(res.w, 'w');
+  document.getElementById('p_b_val').textContent = `b = ${res.b.toFixed(3)}`;
+  
+  let msg = document.getElementById('p_res_msg');
+  if (!res.changed) {
+    msg.className = 'msg-box ok';
+    msg.innerHTML = 'Результат підтверджено! Рішення правильне — ваги не змінюються (y = d).';
+  } else {
+    msg.className = 'msg-box err';
+    msg.innerHTML = `Результат спростовано! Бажаний вихід d = ${res.d > 0 ? '+1' : '-1'}, Виконано корекцію: w<sub>i</sub>(t+1) = w<sub>i</sub>(t) + r·(d − y)·x<sub>i</sub>.`;
+  }
+  document.getElementById('p_after_grids').innerHTML = res.changed
+    ? `<div><small><b>Поправка Δw = r·(d − y)·x</b></small>${renderGrid(res.delta, 'w')}</div>`
+      + `<div><small><b>Ваги після корекції (b = ${res.b.toFixed(3)})</b></small>${renderGrid(res.w, 'w')}</div>`
+    : '';
+  document.getElementById('btn_yes').disabled = true;
+  document.getElementById('btn_no').disabled = true;
+}
+
+async function trainPerc() {
+  let res = await postData('/api/perc/train', { max_epochs: +document.getElementById('p_ep').value });
+  document.getElementById('p_w_grid').innerHTML = renderGrid(res.w, 'w');
+  document.getElementById('p_b_val').textContent = `b = ${res.b.toFixed(3)}`;
+  
+  let msg = document.getElementById('p_train_msg');
+  msg.style.display = 'block';
+  msg.className = 'msg-box ' + (res.converged ? 'ok' : 'err');
+  msg.innerHTML = res.converged 
+    ? `Навчання успішно збіглося за <b>${res.errors.length}</b> епох!` 
+    : `Навчання зупинено за <b>${res.errors.length}</b> епох (помилок на останній: ${res.errors[res.errors.length-1]}). Класи лінійно нероздільні.`;
+    
+  msg.innerHTML += `<br>Кількість помилок по епохах: ${res.errors.join(', ')}.`;
+  drawChart(res.errors);
+}
+
+function drawChart(errs) {
+  const c = document.getElementById('p_chart');
+  c.style.display = 'block';
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0,0,c.width,c.height);
+  
+  let max = Math.max(1, ...errs);
+  let w = (c.width - 40) / errs.length;
+  
+  ctx.fillStyle = '#333';
+  ctx.font = '12px Arial';
+  ctx.fillText('Графік кількості помилок по епохах', 10, 15);
+  
+  errs.forEach((e, i) => {
+    let h = (e / max) * 120;
+    ctx.fillStyle = '#3498db';
+    ctx.fillRect(30 + i * w, 150 - h, Math.max(2, w - 2), h);
+  });
+}
+
+// ХОПФІЛД ТА ХЕМІНГ
+const refSlots = document.getElementById('ref_slots');
+for (let k = 0; k < 3; k++) {
+  refSlots.insertAdjacentHTML('beforeend', `
+    <div class="ref-slot">
+      <b>Клас ${k+1}</b><br>
+      <input type="text" id="r_name${k}" value="Образ ${k+1}" style="width:120px;"><br>
+      <input type="file" id="r_file${k}" accept="image/*" style="margin-top:5px;"><br>
+      <img id="r_img${k}" style="display:none;">
+    </div>
+  `);
+  document.getElementById('r_file' + k).onchange = async (e) => {
+    let file = e.target.files[0];
+    if (!file) return;
+    let fd = new FormData();
+    fd.append('file', file);
+    fd.append('k', k);
+    fd.append('name', document.getElementById('r_name' + k).value);
+    await postData('/api/net/ref', fd);
+    document.getElementById('r_img' + k).src = URL.createObjectURL(file);
+    document.getElementById('r_img' + k).style.display = 'block';
+  };
+}
+
+async function buildNets() {
+  for (let k = 0; k < 3; k++) {
+    const f = document.getElementById('r_file' + k).files[0];
+    if (f) {
+      const fd = new FormData();
+      fd.append('file', f); fd.append('k', k); fd.append('name', document.getElementById('r_name' + k).value);
+      await postData('/api/net/ref', fd);
+    }
+  }
+  let res = await postData('/api/net/build', { thr: +document.getElementById('n_thr').value });
+  let msg = document.getElementById('n_build_msg');
+  msg.style.display = 'block';
+  msg.className = 'msg-box ok';
+  msg.innerHTML = `Мережі побудовано для ${res.m} класів. Ємність Хопфілда ≈ 0.15·N = ${res.capacity} образів. Хемінг: b = N/2 = ${res.b1}, ε = ${res.eps.toFixed(3)} (0 < ε < 1/m).`;
+  
+  document.getElementById('net_details_box').style.display = 'block';
+  
+  document.getElementById('n_vectors_div').innerHTML = res.names.map((nm, k) => `
+    <h4>${nm}</h4>
+    <div class="row">
+      <div><small>Абсолютний вектор</small>${renderGrid(res.abs[k], 'abs')}</div>
+      <div><small>Нормований вектор</small>${renderGrid(res.norm[k], 'norm')}</div>
+      <div><small>Хопфілд: бінаризований (-1 / +1)</small>${renderGrid(res.hop[k], 'sgn')}</div>
+      <div><small>Хемінг: нормований (-1 / +1)</small>${renderGrid(res.ham[k], 'sgn')}</div>
+    </div>
+  `).join('');
+  
+  let wHtml = '<table class="matrix-grid">';
+  for (let i = 0; i < N; i++) {
+    wHtml += '<tr>';
+    for (let j = 0; j < N; j++) {
+      let v = res.W[i][j];
+      wHtml += `<td style="background:${v > 0 ? '#d4efdf' : (v < 0 ? '#fadbd8' : '#fff')}">${v}</td>`;
+    }
+    wHtml += '</tr>';
+  }
+  document.getElementById('n_W_grid').innerHTML = wHtml + '</table>';
+  
+  document.getElementById('n_W1_grids').innerHTML = res.names.map((nm, k) => `
+    <div><small>${nm}</small>${renderGrid(res.W1.map(row => row[k]), 'w')}</div>
+  `).join('');
+}
+
+async function recognizeNet() {
+  let file = document.getElementById('n_unk_file').files[0];
+  if (!file) return alert('Виберіть файл!');
+  let fd = new FormData();
+  fd.append('file', file);
+  
+  let res = await postData('/api/net/recognize', fd);
+  let out = document.getElementById('n_out_div');
+  
+  let html = `
+    <div class="row">
+      <div><small>Тестове зображення</small><br><img src="${URL.createObjectURL(file)}" width="90"></div>
+      <div><small>Абсолютний вектор</small>${renderGrid(res.abs, 'abs')}</div>
+      <div><small>Нормований вектор</small>${renderGrid(res.norm, 'norm')}</div>
+      <div><small>Вхід мереж: бінаризований / нормований (-1 / +1)</small>${renderGrid(res.x_vec, 'sgn')}</div>
+    </div>
+    
+    <h3>1. Результати мережі Хопфілда</h3>
+    <div class="msg-box ${res.hopfield.exact ? 'ok' : 'err'}">
+      ${res.hopfield.stable ? 'Мережа стабілізувалась за ' + res.hopfield.iterations + ' ітерацій.' : 'Мережа НЕ стабілізувалась (цикл) за ' + res.hopfield.iterations + ' ітерацій.'}<br>
+      Відстані Хеммінга до еталонів: ${res.names.map((n, i) => `${n}: <b>${res.hopfield.dists[i]}</b>`).join(', ')}.<br>
+      Розпізнаний образ: <b>${res.hopfield.best_name}</b> ${res.hopfield.exact ? '(точний збіг)' : '(найближчий, хибний образ)'}.
+    </div>
+    
+    <h4>Стани мережі Хопфілда по ітераціях</h4>
+    <div class="row">${res.hopfield.trace.slice(0, 8).map((v, t) => `<div><small>t = ${t}</small>${renderGrid(v, 'sgn')}</div>`).join('')}</div>
+
+    <h3>2. Результати мережі Хемінга</h3>
+    <div class="msg-box ok">
+      Виходи 1-го шару (схожість з еталонами): ${res.names.map((n, i) => `${n}: <b>${res.hamming.layer1[i].toFixed(1)}</b>`).join(', ')}.<br>
+      MAXNET (2-й шар) ${res.hamming.stable ? 'стабілізувався' : 'не стабілізувався'} за ${res.hamming.iterations} ітерацій.<br>
+      Розпізнаний клас: <b>${res.hamming.best_name}</b>.
+    </div>
+  `;
+  html += '<h4>Вихідні значення 2-го шару (MAXNET) по ітераціях</h4><table class="matrix-grid"><tr><td><b>t</b></td>'
+    + res.names.map(n => `<td style="min-width:80px"><b>${n}</b></td>`).join('') + '</tr>'
+    + res.hamming.trace.slice(0, 30).map((v, t) => `<tr><td>${t}</td>` + v.map(x => `<td>${x.toFixed(2)}</td>`).join('') + '</tr>').join('')
+    + '</table>';
+  out.innerHTML = html;
+}
+</script>
+
+</body>
+</html>
